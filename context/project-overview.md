@@ -3,7 +3,7 @@
 > **Everything you need to become fluent — in one app.**
 > Fluent is a modular language-learning platform. Learners pick the area they want to train, and each area is a self-contained **module** inside the same app.
 
-*Status: 📝 Planning · Type: Web SaaS · Monetization: Free, no tiers · Working name (was "VocabDeck").*
+*Status: 📝 Planning · Type: Web SaaS · Monetization: Free, no tiers*
 
 > ### 📦 Scope of this document
 > Fluent is built **module by module**. This overview covers the **first module — Vocabulary** 📚: building per-language decks and training them with active recall + spaced repetition until words stick.
@@ -410,6 +410,13 @@ flowchart LR
 - Clean typography, generous whitespace, default **neutral palette**.
 - **Light mode default**, dark mode optional (shadcn's built-in dark mode).
 - Restrict custom CSS to **layout only** (spacing, grid) — leave component appearance to shadcn.
+
+**Screenshots**
+
+Refer to the screenshots below as a base for the dashboard. It does not have to be exact. Use it as a reference:
+
+- @context/screenshots/dashboard.png
+- @context/screenshots/landing-page.png
 
 **Layout**
 
