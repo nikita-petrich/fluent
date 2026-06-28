@@ -30,17 +30,26 @@
 - Otherwise, fetch data directly in server components
 - Dynamic routes for item/collection pages
 
-## Tailwind CSS v3
+## Tailwind CSS v4
 
-**This project uses Tailwind CSS v3** (`tailwindcss@^3.4.1`) with JS-based configuration.
+**This project uses Tailwind CSS v4** (`tailwindcss@^4`) with **CSS-first configuration** —
+there is **no `tailwind.config.ts`** (it was removed in the v3→v4 migration).
 
-- Theme config lives in **`tailwind.config.ts`** — **do not delete it** (shadcn/ui depends on it).
-- `app/globals.css` uses the v3 directives `@tailwind base; @tailwind components; @tailwind utilities;`
-  and defines design tokens as **HSL CSS variables** under `@layer base` (shadcn new-york preset).
-- Add colors/tokens by extending `theme.extend` in `tailwind.config.ts` **and** the CSS variables in
-  `app/globals.css`.
-- Do **not** use a v4 `@theme { ... }` block or `@import "tailwindcss";` — that is v4-only syntax and
-  is not used here. (A move to v4 would be a deliberate migration task, not a default.)
+- All config lives in **`app/globals.css`**:
+  - `@import "tailwindcss";` (single import — replaces the old `@tailwind base/components/utilities`).
+  - `@plugin "tailwindcss-animate";` loads the animation plugin (no JS `plugins` array anymore).
+  - `@custom-variant dark (&:is(.dark *));` drives class-based dark mode.
+  - The `@theme { ... }` block maps design tokens to Tailwind colors
+    (e.g. `--color-primary: hsl(var(--primary));`), and the **HSL CSS variables** themselves
+    (the `--primary: 0 0% 9%` triplets) live under `@layer base` in `:root` / `.dark`
+    (shadcn new-york preset).
+- **Add colors/tokens** by adding the raw HSL variable under `@layer base` **and** the matching
+  `--color-*` entry in the `@theme` block — both in `app/globals.css`. Do not recreate a JS config.
+- PostCSS uses **`@tailwindcss/postcss`** (in `postcss.config.mjs`); `autoprefixer` is no longer needed.
+- Mind the **v4 utility renames** when writing classes: `shadow` → `shadow-sm`, old `shadow-sm` →
+  `shadow-xs`, `outline-none` → `outline-hidden`, `bg-gradient-*` → `bg-linear-*`, leading-bang
+  important (`!leading-tight`) → trailing-bang (`leading-tight!`), and arbitrary CSS-var values
+  `[--x]` → `(--x)`.
 
 ## File Organization
 

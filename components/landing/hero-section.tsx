@@ -26,7 +26,7 @@ export function HeroSection() {
         Personalized vocabulary learning
       </Badge>
 
-      <h1 className="max-w-3xl text-4xl font-bold tracking-tight !leading-[1.1] sm:text-5xl lg:text-6xl">
+      <h1 className="max-w-3xl text-4xl font-bold tracking-tight leading-[1.1]! sm:text-5xl lg:text-6xl">
         Learn vocabulary that actually sticks
       </h1>
 
