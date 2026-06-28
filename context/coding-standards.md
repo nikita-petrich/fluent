@@ -13,6 +13,7 @@
 - Use hooks for state and side effects
 - Keep components focused - one job per component
 - Extract reusable logic into custom hooks
+- Don't build ui component from scratch. Use always Shadcn/ui components instead 
 
 ## Next.js
 
@@ -94,3 +95,7 @@ The import alias `@/*` maps to the **repo root** — there is **no `src/` direct
 - No commented-out code unless specified
 - No unused imports or variables
 - Keep functions under 50 lines when possible
+
+## Shadcn/ui
+
+- Use only the shadcn CLI to generate new components, not hand-written
