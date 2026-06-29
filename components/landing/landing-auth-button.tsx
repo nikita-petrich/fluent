@@ -20,7 +20,7 @@ export async function LandingAuthButton() {
   if (user) {
     return (
       <Button asChild size="sm">
-        <Link href="/protected">
+        <Link href="/dashboard">
           Go to dashboard
           <ArrowRight aria-hidden />
         </Link>

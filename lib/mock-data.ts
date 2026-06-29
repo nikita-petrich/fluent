@@ -44,6 +44,24 @@ export interface MockDashboardStats {
   cardsDueToday: number;
 }
 
+export type StudyMode = "flashcard" | "type" | "multiple_choice";
+
+export interface MockDailyReview {
+  /** ISO date (yyyy-mm-dd) of the study day. */
+  date: string;
+  reviews: number;
+}
+
+export interface MockStudySession {
+  id: string;
+  deckId: string;
+  mode: StudyMode;
+  cardsReviewed: number;
+  correctCount: number;
+  /** ISO datetime the session started. */
+  studiedAt: string;
+}
+
 export const mockUser: MockUser = {
   id: "user-1",
   firstName: "Alex",
@@ -197,3 +215,68 @@ export const mockDashboardStats: MockDashboardStats = {
   currentStreak: 7,
   cardsDueToday: 18,
 };
+
+// Reviews completed per day over the last 14 days (oldest → newest), ending
+// today (2026-06-28). The trailing 7 non-zero days line up with the 7-day
+// streak above; 2026-06-21 is a rest day (0).
+export const mockDailyReviews: MockDailyReview[] = [
+  { date: "2026-06-15", reviews: 14 },
+  { date: "2026-06-16", reviews: 9 },
+  { date: "2026-06-17", reviews: 18 },
+  { date: "2026-06-18", reviews: 12 },
+  { date: "2026-06-19", reviews: 7 },
+  { date: "2026-06-20", reviews: 16 },
+  { date: "2026-06-21", reviews: 0 },
+  { date: "2026-06-22", reviews: 11 },
+  { date: "2026-06-23", reviews: 19 },
+  { date: "2026-06-24", reviews: 8 },
+  { date: "2026-06-25", reviews: 23 },
+  { date: "2026-06-26", reviews: 15 },
+  { date: "2026-06-27", reviews: 10 },
+  { date: "2026-06-28", reviews: 12 },
+];
+
+// Most recent study sessions (newest → oldest), used for the dashboard's
+// recent-activity table. Deck names resolve via mockDecks by deckId.
+export const mockStudySessions: MockStudySession[] = [
+  {
+    id: "session-1",
+    deckId: "deck-1",
+    mode: "flashcard",
+    cardsReviewed: 20,
+    correctCount: 17,
+    studiedAt: "2026-06-28T09:12:00Z",
+  },
+  {
+    id: "session-2",
+    deckId: "deck-3",
+    mode: "multiple_choice",
+    cardsReviewed: 15,
+    correctCount: 12,
+    studiedAt: "2026-06-27T20:40:00Z",
+  },
+  {
+    id: "session-3",
+    deckId: "deck-2",
+    mode: "type",
+    cardsReviewed: 18,
+    correctCount: 14,
+    studiedAt: "2026-06-27T08:05:00Z",
+  },
+  {
+    id: "session-4",
+    deckId: "deck-1",
+    mode: "type",
+    cardsReviewed: 10,
+    correctCount: 9,
+    studiedAt: "2026-06-26T19:22:00Z",
+  },
+  {
+    id: "session-5",
+    deckId: "deck-3",
+    mode: "flashcard",
+    cardsReviewed: 23,
+    correctCount: 19,
+    studiedAt: "2026-06-25T07:48:00Z",
+  },
+];
