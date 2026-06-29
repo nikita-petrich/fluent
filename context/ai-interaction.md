@@ -3,7 +3,7 @@
 ## Communication
 
 - Be concise and direct
-- Explain non-obvious decisions briefly
+- Please explain every step you do briefly
 - Ask before large refactors or architectural changes
 - Don't add features not in the project spec
 - Never delete files without clarification
