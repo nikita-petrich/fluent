@@ -9,7 +9,7 @@ import { LandingHeader } from "@/components/landing/landing-header";
 import { ModulesSection } from "@/components/landing/modules-section";
 
 export const metadata: Metadata = {
-  title: "Fluent — Personalized vocabulary learning",
+  title: { absolute: "Fluent — Personalized vocabulary learning" },
   description:
     "Build your own vocabulary decks and drill them with active recall and spaced repetition until words stick.",
 };

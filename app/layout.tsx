@@ -10,8 +10,12 @@ const defaultUrl = process.env.VERCEL_URL
 
 export const metadata: Metadata = {
   metadataBase: new URL(defaultUrl),
-  title: "Next.js and Supabase Starter Kit",
-  description: "The fastest way to build apps with Next.js and Supabase",
+  title: {
+    default: "Fluent — Personalized vocabulary learning",
+    template: "%s · Fluent",
+  },
+  description:
+    "Build your own vocabulary decks and drill them with active recall and spaced repetition until words stick.",
 };
 
 export default function RootLayout({
