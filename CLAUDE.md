@@ -68,6 +68,21 @@ Auth gating also lives here: any path that is not `/`, `/login*`, or `/auth/*` r
 ### Next.js config note
 `next.config.ts` sets `cacheComponents: true` (a canary feature). Be deliberate about caching/dynamic boundaries; data that must be per-request needs explicit opt-out.
 
+## Supabase MCP — project & environment policy
+
+Two Supabase MCP servers are available; they are **not interchangeable**:
+
+- **`supabase`** (project-scoped, configured in `.mcp.json`) — pinned to the **fluent** project, ref `etweuchyetglyhlgikwj`. Use this server for ALL Supabase MCP work in this repo.
+- **`claude.ai Supabase`** (account-scoped) — can list/create/pause any project in the account. Use it only for read-only account-level questions. Never use it to run SQL, migrations, or any mutation, and never target any project other than `fluent` with it.
+
+**Development by default — production only on explicit instruction:**
+
+- Every Supabase MCP call targets the **development** data of the `fluent` project. As of 2026-07 that is the project's primary database (ref `etweuchyetglyhlgikwj`): the app's dev `.env` points at it and no production environment exists yet.
+- The moment a production environment exists (a production Supabase branch, a separate prod project, or whatever database the deployed app serves), it is **off-limits by default**: no `execute_sql`, DDL, `apply_migration`, `reset_branch`, `merge_branch`, `pause_project`/`restore_project`, or edge-function deploys against it unless my **current** message explicitly says to target production. Permission given for one task never carries over to the next.
+- If Supabase branching gets enabled: do all work on a development branch; `main` is production. `merge_branch` (dev → prod) always requires my explicit go-ahead, even if the migration was already verified on dev.
+- If you cannot tell whether a ref/branch/URL is dev or prod, stop and ask before any write — and prefer asking before reading production data too.
+- ⚠️ **Shared database:** the fluent database also holds an unrelated app's tables (`irregular_verbs`, `user_progress`). Never reset/wipe the whole database and never touch those tables; scope all DDL and data changes to fluent's own tables.
+
 ## Supabase agent skills
 
 This repo vendors two Supabase agent skills under `.agents/skills/` (tracked in `skills-lock.json`): `supabase` and `supabase-postgres-best-practices`. When doing any Supabase work — auth, RLS, migrations, schema, or query optimization — consult them. Key rules they enforce:
