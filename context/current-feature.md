@@ -1,18 +1,28 @@
-# Current Feature
+# Current Feature: Code Scan Remediation
 
-<!--- Feature name and short description --->
+Fix the findings from the 2026-07-08 code-scanner full-codebase scan (0 critical, 0 high, 1 medium, 7 low across 61 files).
 
 ## Status
 
-<!--- Not started | In Progress | Completed --->
+In Progress
 
-## Goal
+## Goals
 
-<!--- Goals and requirements--->
+- **[Medium] Remove dead starter-template code** — `components/hero.tsx`, `components/deploy-button.tsx`, `components/next-logo.tsx`, `components/supabase-logo.tsx`, and the whole `components/tutorial/` directory are unreferenced since the landing page replaced the starter home page. Grep to confirm no references, then delete (requires user confirmation per project rules — never delete files without clarification).
+- **[Low] Update stale root metadata** — `app/layout.tsx:13-14` still says "Next.js and Supabase Starter Kit"; every page without its own metadata (`/auth/*`, `/dashboard`, `/vocabulary`, `/profile`) inherits it. Replace with Fluent branding; consider per-route `metadata` for the `(app)` pages.
+- **[Low] Encode error message in redirect** — `app/auth/confirm/route.ts:24` interpolates the Supabase error message into a redirect URL unencoded; wrap with `encodeURIComponent`.
+- **[Low] Remove dead `/login` check in proxy** — `lib/supabase/proxy.ts:53` guards a `/login` path that doesn't exist (login lives at `/auth/login`, already covered). Remove only the dead condition; do NOT touch the load-bearing `createServerClient → getClaims → return supabaseResponse` ordering.
+- **[Low] Pin dependency versions** — `next`, `@supabase/ssr`, `@supabase/supabase-js` in `package.json` are pinned to `"latest"`; pin to explicit semver ranges (versions to be decided with user).
+- **[Low] Use theme token for form errors** — replace hardcoded `text-red-500` with `text-destructive` in `components/login-form.tsx:91`, `components/sign-up-form.tsx:104`, `components/forgot-password-form.tsx:85`, `components/update-password-form.tsx:68` (matching `profile-form.tsx`).
+- **[Low] Rename copy-paste handler** — `components/update-password-form.tsx:27` submit handler is named `handleForgotPassword`; rename to `handleUpdatePassword`.
+- **[Low] Add `autoComplete` to password inputs** — `autoComplete="current-password"` on the login form, `autoComplete="new-password"` on the sign-up (and repeat-password) fields.
 
 ## Notes
 
-<!--- Any extra notes --->
+- Source: code-scanner subagent scan of the entire codebase, 2026-07-08. Findings were also saved to the agent's memory at `.claude/agent-memory/code-scanner/`.
+- Verified healthy (leave untouched): all three Supabase client factories used in their correct contexts and never shared across requests; `proxy.ts` ordering constraints intact, no `middleware.ts`; profile migration RLS is exemplary (owner predicates, UPDATE with `USING`+`WITH CHECK`, `SECURITY DEFINER` with pinned `search_path`); `actions/profile.ts` follows `{success,data,error}` + Zod; no `any`, no N+1, auth-aware reads wrapped in `<Suspense>` for `cacheComponents`.
+- Scanner caveat: discovery was done via targeted reads (agent lacked Glob/Grep), so re-verify the dead-code list with grep before deleting.
+- Open decisions: exact semver ranges for the pinned dependencies; user confirmation before deleting the dead starter files.
 
 ## History
 

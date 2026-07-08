@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { CalendarClock, Flame, GraduationCap, Layers } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -23,6 +24,10 @@ import {
   mockStudySessions,
   type StudyMode,
 } from "@/lib/mock-data";
+
+export const metadata: Metadata = {
+  title: "Dashboard",
+};
 
 const MODE_LABELS: Record<StudyMode, string> = {
   flashcard: "Flashcard",
