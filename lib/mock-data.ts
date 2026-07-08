@@ -4,14 +4,6 @@
 
 export type CardStatus = "new" | "learning" | "mastered";
 
-export interface MockUser {
-  id: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  avatarUrl: string;
-}
-
 export interface MockDeck {
   id: string;
   name: string;
@@ -61,14 +53,6 @@ export interface MockStudySession {
   /** ISO datetime the session started. */
   studiedAt: string;
 }
-
-export const mockUser: MockUser = {
-  id: "user-1",
-  firstName: "Alex",
-  lastName: "Rivera",
-  email: "alex.rivera@example.com",
-  avatarUrl: "https://github.com/shadcn.png",
-};
 
 export const mockDecks: MockDeck[] = [
   {

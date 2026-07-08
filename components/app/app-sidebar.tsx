@@ -17,14 +17,14 @@ import {
   SidebarRail,
 } from "@/components/ui/sidebar";
 import { NavUser } from "@/components/app/nav-user";
-import { mockUser } from "@/lib/mock-data";
+import type { UserProfile } from "@/types/profile";
 
 const NAV_ITEMS = [
   { title: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { title: "Vocabulary", href: "/vocabulary", icon: Library },
 ];
 
-export function AppSidebar() {
+export function AppSidebar({ user }: { user: UserProfile }) {
   const pathname = usePathname();
 
   return (
@@ -76,7 +76,7 @@ export function AppSidebar() {
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter>
-        <NavUser user={mockUser} />
+        <NavUser user={user} />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
