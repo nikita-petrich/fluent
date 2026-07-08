@@ -1,3 +1,15 @@
 {
-  "mcpServers": {}
+  "mcpServers": {
+    "context7": {
+      "command": "bash",
+      "args": [
+        "-c",
+        "[ -f \"$CLAUDE_PROJECT_DIR/.env\" ] && { set -a; . \"$CLAUDE_PROJECT_DIR/.env\"; set +a; }; exec npx -y @upstash/context7-mcp"
+      ]
+    },
+    "supabase": {
+      "type": "http",
+      "url": "https://mcp.supabase.com/mcp"
+    }
+  }
 }
