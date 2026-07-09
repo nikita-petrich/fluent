@@ -4,7 +4,9 @@
 
 - Strict mode enabled
 - No `any` types - use proper typing or `unknown`
-- Define interfaces for all props, API responses, and data models
+- **Prefer `type` aliases over `interface`** for all props, API responses, and data
+  models. Reserve `interface` for the rare cases that genuinely need declaration
+  merging or `extends` against a third-party interface.
 - Use type inference where obvious, explicit types where helpful
 
 ## React

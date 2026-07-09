@@ -41,6 +41,7 @@ Use Glob to enumerate files, Grep to locate suspicious patterns efficiently, and
 - Missing error handling (Server Actions without try/catch or not returning the `{ success, data, error }` pattern)
 - Inconsistent naming conventions (project standard: PascalCase components/types, camelCase functions, SCREAMING_SNAKE_CASE constants, kebab-case files)
 - TypeScript `any` types (project forbids `any`; suggest proper types or `unknown`)
+- `interface` declarations for props, API responses, or data models (project prefers `type` aliases; `interface` is reserved for genuine declaration merging or `extends` against a third-party interface — suggest converting to `type`)
 - Magic numbers — unexplained numeric literals that should be named constants (e.g., SM-2 thresholds, intervals)
 - Commented-out code blocks
 - Inline styles (project mandates Tailwind only)
