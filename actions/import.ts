@@ -4,68 +4,26 @@ import { revalidatePath } from "next/cache";
 import Papa from "papaparse";
 import { z } from "zod";
 
+import {
+  columnLabel,
+  CSV_COLUMNS,
+  INSERT_CHUNK,
+  isEmptyRow,
+  MAX_DATA_ROWS,
+  MAX_FILE_BYTES,
+  normalizeTags,
+  normalizeWordKey as key,
+  REQUIRED_COLUMNS,
+  TAGS_INDEX,
+} from "@/lib/csv";
 import { createClient } from "@/lib/supabase/server";
 import type { ImportRowError, ImportSkip, ImportSummary } from "@/types/import";
-
-// Guardrails. The 1 MB cap mirrors the default Server Action body limit; the
-// 500-row cap keeps a single synchronous action sufficient (no queue needed).
-const MAX_FILE_BYTES = 1024 * 1024;
-const MAX_DATA_ROWS = 500;
-// Insert cards in chunks so one oversized statement never trips a limit.
-const INSERT_CHUNK = 200;
-// Matches the DB `tag.name` length check; over-long tags are dropped defensively.
-const TAG_NAME_MAX = 50;
-
-// The exact header contract (names AND order), snake_case — identical to the DB
-// column names, so the CSV maps 1:1. Every column except `tags` is required on
-// every row (a deliberately strict import; loosening is a future change).
-const CSV_COLUMNS = [
-  "word",
-  "translation",
-  "synonym_1",
-  "synonym_2",
-  "example_1",
-  "example_1_translation",
-  "example_2",
-  "example_2_translation",
-  "example_3",
-  "example_3_translation",
-  "tags",
-] as const;
-
-const REQUIRED_COLUMNS = CSV_COLUMNS.filter((c) => c !== "tags");
-const TAGS_INDEX = CSV_COLUMNS.indexOf("tags");
-
-// "example_1_translation" -> "example 1 translation" for friendly error copy.
-const columnLabel = (name: string) => name.replace(/_/g, " ");
 
 const importSchema = z.object({ deckId: z.string().uuid() });
 
 export type ImportResult =
   | { success: true; data: ImportSummary }
   | { success: false; error: string };
-
-// Normalize a row's raw `tags` cell into distinct, lowercased, non-empty names.
-// Lowercasing makes the per-user `(user_id, name)` uniqueness case-insensitive,
-// matching manual card entry; over-long names (beyond the DB check) are dropped.
-function normalizeTags(raw: string): string[] {
-  const seen = new Set<string>();
-  for (const part of raw.split(",")) {
-    const name = part.trim().toLowerCase();
-    if (name && name.length <= TAG_NAME_MAX) {
-      seen.add(name);
-    }
-  }
-  return [...seen];
-}
-
-// A row is "empty" when every cell is blank — a trailing newline or stray blank
-// line. These are skipped silently (neither counted nor reported as an error).
-function isEmptyRow(cols: string[]): boolean {
-  return cols.every((cell) => (cell ?? "").trim() === "");
-}
-
-const key = (word: string) => word.trim().toLowerCase();
 
 // A valid, insert-ready row plus the metadata needed to link its tags afterward.
 interface PreparedCard {

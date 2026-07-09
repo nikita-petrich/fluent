@@ -1,0 +1,190 @@
+import { revalidatePath } from "next/cache";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { importCards } from "@/actions/import";
+import { createClient } from "@/lib/supabase/server";
+import {
+  createMockSupabase,
+  type MockConfig,
+} from "@/tests/helpers/supabase-mock";
+
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
+
+const DECK_ID = "11111111-1111-4111-8111-111111111111";
+
+const HEADER =
+  "word,translation,synonym_1,synonym_2,example_1,example_1_translation,example_2,example_2_translation,example_3,example_3_translation,tags";
+
+// A fully-populated valid row (import requires every column except `tags`).
+function validRow(word: string, translation: string, tags = ""): string {
+  return `${word},${translation},s1,s2,e1,e1t,e2,e2t,e3,e3t,${tags}`;
+}
+
+function csv(...rows: string[]): string {
+  return [HEADER, ...rows].join("\n");
+}
+
+function formDataFor(
+  content: string,
+  { deckId = DECK_ID, filename = "cards.csv", type = "text/csv" } = {},
+): FormData {
+  const fd = new FormData();
+  fd.set("deckId", deckId);
+  fd.set("file", new File([content], filename, { type }));
+  return fd;
+}
+
+function useSupabase(config: MockConfig) {
+  vi.mocked(createClient).mockResolvedValue(createMockSupabase(config).client);
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe("importCards", () => {
+  it("rejects a non-csv file", async () => {
+    useSupabase({});
+    const fd = formDataFor(csv(validRow("hola", "hello")), {
+      filename: "cards.txt",
+      type: "text/plain",
+    });
+
+    const result = await importCards(fd);
+    expect(result).toEqual({
+      success: false,
+      error: "That file is not a .csv file.",
+    });
+  });
+
+  it("rejects an unauthenticated request", async () => {
+    useSupabase({ claims: null });
+
+    const result = await importCards(formDataFor(csv(validRow("hola", "hello"))));
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error).toMatch(/signed in/i);
+    }
+  });
+
+  it("rejects a file with a bad header", async () => {
+    useSupabase({ tables: { deck: [{ data: { id: DECK_ID }, error: null }] } });
+    const bad = ["word,translation", "hola,hello"].join("\n");
+
+    const result = await importCards(formDataFor(bad));
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error).toMatch(/header row must be exactly/i);
+    }
+  });
+
+  it("adds valid rows and revalidates", async () => {
+    useSupabase({
+      tables: {
+        deck: [{ data: { id: DECK_ID }, error: null }],
+        card: [
+          { data: [], error: null }, // existing words
+          {
+            data: [
+              { id: "c1", word: "hola" },
+              { id: "c2", word: "gato" },
+            ],
+            error: null,
+          }, // inserted chunk
+        ],
+      },
+    });
+
+    const result = await importCards(
+      formDataFor(csv(validRow("hola", "hello"), validRow("gato", "cat"))),
+    );
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.added).toBe(2);
+      expect(result.data.skipped).toEqual([]);
+      expect(result.data.errors).toEqual([]);
+    }
+    expect(revalidatePath).toHaveBeenCalledWith(`/vocabulary/decks/${DECK_ID}`);
+    expect(revalidatePath).toHaveBeenCalledWith("/vocabulary");
+  });
+
+  it("links tags for a valid row", async () => {
+    useSupabase({
+      tables: {
+        deck: [{ data: { id: DECK_ID }, error: null }],
+        card: [
+          { data: [], error: null },
+          { data: [{ id: "c1", word: "hola" }], error: null },
+        ],
+        tag: [
+          { data: null, error: null }, // upsert
+          {
+            data: [
+              { id: "t1", name: "travel" },
+              { id: "t2", name: "food" },
+            ],
+            error: null,
+          }, // resolve ids
+        ],
+        card_tag: [{ data: null, error: null }], // link insert
+      },
+    });
+
+    const result = await importCards(
+      formDataFor(csv(validRow("hola", "hello", "travel, food"))),
+    );
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.added).toBe(1);
+    }
+  });
+
+  it("reports a missing required field with its row number and column", async () => {
+    useSupabase({
+      tables: {
+        deck: [{ data: { id: DECK_ID }, error: null }],
+        card: [{ data: [], error: null }],
+      },
+    });
+    // synonym_1 is blank -> row 2 error.
+    const row = "perro,dog,,s2,e1,e1t,e2,e2t,e3,e3t,";
+
+    const result = await importCards(formDataFor(csv(row)));
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.added).toBe(0);
+      expect(result.data.errors).toHaveLength(1);
+      expect(result.data.errors[0]).toEqual({
+        row: 2,
+        message: 'Missing required column "synonym 1".',
+      });
+    }
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("skips a duplicate word appearing earlier in the same file", async () => {
+    useSupabase({
+      tables: {
+        deck: [{ data: { id: DECK_ID }, error: null }],
+        card: [
+          { data: [], error: null }, // no existing words
+          { data: [{ id: "c1", word: "hola" }], error: null }, // one insert
+        ],
+      },
+    });
+
+    const result = await importCards(
+      formDataFor(csv(validRow("hola", "hello"), validRow("Hola", "hi"))),
+    );
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.added).toBe(1);
+      expect(result.data.skipped).toEqual([{ row: 3, word: "Hola" }]);
+    }
+  });
+});

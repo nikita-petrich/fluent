@@ -101,6 +101,19 @@ The import alias `@/*` maps to the **repo root** — there is **no `src/` direct
 - Return `{ success, data, error }` pattern from actions
 - Display user-friendly error messages via toast
 
+## Testing
+
+- **Vitest**, **node** environment. Test **server actions and utilities only — never
+  React components.** Commands: `npm test`, `npm run test:watch`, `npm run test:coverage`.
+- Test files are kebab-case `*.test.ts`, **co-located** with the code they cover. They're
+  excluded from `next build` and `eslint`, so they never gate the build/lint.
+- **Pure logic belongs in `lib/`.** A `"use server"` file may only export async functions,
+  so extract pure helpers, Zod schemas, and mapping functions into plain `lib/` modules
+  (`lib/csv.ts`, `lib/schemas/*.ts`) and import them back — then unit-test them directly.
+- Test **Zod schemas** via `.safeParse` (no mocking). Test **action flows** through their
+  exported entry point with `next/cache` and the Supabase client mocked; shared mocks live
+  in `tests/helpers/` (`supabase-mock.ts`).
+
 ## Code Quality
 
 - No commented-out code unless specified
