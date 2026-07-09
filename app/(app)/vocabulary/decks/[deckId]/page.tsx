@@ -1,5 +1,6 @@
-import { Layers } from "lucide-react";
+import { Layers, Upload } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { AddCardButton } from "@/components/app/add-card-button";
@@ -7,6 +8,7 @@ import { CardRowMenu } from "@/components/app/card-row-menu";
 import { DeckCardMenu } from "@/components/app/deck-card-menu";
 import { SetBreadcrumbLabel } from "@/components/app/set-breadcrumb-label";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -127,6 +129,12 @@ export default async function DeckDetailPage({ params }: DeckDetailPageProps) {
             ) : null}
           </div>
           <div className="flex items-center gap-2">
+            <Button variant="outline" asChild>
+              <Link href={`/vocabulary/decks/${deck.id}/import`}>
+                <Upload className="h-4 w-4" />
+                Import CSV
+              </Link>
+            </Button>
             <AddCardButton deckId={deck.id} />
             <DeckCardMenu
               deck={deck}
@@ -155,8 +163,14 @@ export default async function DeckDetailPage({ params }: DeckDetailPageProps) {
           <div className="grid gap-1">
             <CardTitle>No cards yet</CardTitle>
             <CardDescription className="max-w-sm">
-              Add your first card to start building this deck. Bulk CSV import is
-              coming soon.
+              Add your first card to start building this deck, or{" "}
+              <Link
+                href={`/vocabulary/decks/${deck.id}/import`}
+                className="font-medium text-foreground underline underline-offset-4"
+              >
+                import from a CSV
+              </Link>
+              .
             </CardDescription>
           </div>
           <AddCardButton deckId={deck.id} label="Add your first card" />
