@@ -375,6 +375,7 @@ flowchart LR
 | Data access | **Supabase client** — no ORM (decision locked) | [supabase-js](https://supabase.com/docs/reference/javascript) |
 | Auth | **Supabase Auth** (email/password) | [Auth docs](https://supabase.com/docs/guides/auth) |
 | Styling | **Tailwind CSS** + **shadcn/ui** | [tailwindcss.com](https://tailwindcss.com/docs) · [ui.shadcn.com](https://ui.shadcn.com) |
+| Testing | **Vitest** (node env) — unit tests for server actions + utilities, not components | [vitest.dev](https://vitest.dev) |
 
 - 🗂️ One codebase / one repo.
 - 🚫 **No AI features for now** — vocabulary is user-entered or CSV-imported.

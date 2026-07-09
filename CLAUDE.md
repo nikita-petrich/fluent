@@ -27,9 +27,20 @@ npm run dev      # Start dev server at localhost:3000
 npm run build    # Production build
 npm run start    # Serve production build
 npm run lint     # ESLint (next/core-web-vitals + next/typescript)
+
+npm test          # Vitest — run the unit suite once
+npm run test:watch    # Vitest watch mode
+npm run test:coverage # Vitest with a v8 coverage report
 ```
 
-There is **no test framework or test script** configured. There is no typecheck script either; `npm run build` is what surfaces type errors (tsconfig has `noEmit`).
+**Unit tests** (Vitest, node environment) cover **server actions (`actions/*.ts`) and
+utilities (`lib/*.ts`) only — not React components**; browser/e2e verification is still
+manual. Tests are `*.test.ts` co-located with the code and are **excluded from `next build`
+and `eslint`**, so they don't gate the build. Pure logic that needs testing is extracted
+out of `"use server"` files into plain `lib/` modules (e.g. `lib/csv.ts`, `lib/schemas/*.ts`),
+since a `"use server"` file may only export async functions; action flows are tested with
+Supabase + `next/cache` mocked (`tests/helpers/supabase-mock.ts`). There is still **no
+typecheck script**; `npm run build` is what surfaces type errors (tsconfig has `noEmit`).
 
 Requires `.env` (or `.env.local`) with:
 - `NEXT_PUBLIC_SUPABASE_URL`
