@@ -1,0 +1,1 @@
+Use the Playwright MCP to test CRUD functionality. Log in with the user n.petrich.mail@gmail.com with the password 1q2w3e. Click on the "New Item" button in the top bar and add a new snippet. Then proceed to edit the title of that snippet and update it. Finally, delete the snippet. 

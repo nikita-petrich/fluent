@@ -25,7 +25,8 @@
 *.pem
 
 # playwright mcp artifacts
-.playwright-mcp/
+.playwright*
+
 
 # debug
 npm-debug.log*
