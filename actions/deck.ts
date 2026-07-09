@@ -13,8 +13,6 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import type { Deck } from "@/types/deck";
 
-export type { CreateDeckInput, UpdateDeckInput };
-
 export type DeckResult =
   | { success: true; data: Deck }
   | { success: false; error: string };
