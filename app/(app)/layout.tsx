@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app/app-sidebar";
 import { AppHeader } from "@/components/app/app-header";
+import { BreadcrumbLabelProvider } from "@/components/app/breadcrumb-context";
 import { getUserProfile } from "@/lib/profile";
 
 // The sidebar account block renders the authenticated user, a per-request read.
@@ -28,10 +29,12 @@ export default function AppLayout({
         <AppSidebarSection />
       </Suspense>
       <SidebarInset>
-        <AppHeader />
-        <div className="flex flex-1 flex-col gap-4 p-4 md:gap-6 md:p-6">
-          <Suspense>{children}</Suspense>
-        </div>
+        <BreadcrumbLabelProvider>
+          <AppHeader />
+          <div className="flex flex-1 flex-col gap-4 p-4 md:gap-6 md:p-6">
+            <Suspense>{children}</Suspense>
+          </div>
+        </BreadcrumbLabelProvider>
       </SidebarInset>
     </SidebarProvider>
   );

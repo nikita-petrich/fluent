@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { MoreVertical, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -31,14 +32,24 @@ import type { Language } from "@/types/language";
  * Per-deck actions menu: Edit (opens the shared form dialog prefilled) and
  * Delete (behind an AlertDialog confirmation). The dialogs are controlled
  * siblings of the menu so they survive the menu closing on select.
+ *
+ * `cardCount`, when provided, enriches the delete confirmation copy. `redirectTo`
+ * navigates there after a successful delete — used by the deck detail page,
+ * which can't stay on a deck that no longer exists; the grid omits it and
+ * relies on revalidation instead.
  */
 export function DeckCardMenu({
   deck,
   languages,
+  cardCount,
+  redirectTo,
 }: {
   deck: Deck;
   languages: Language[];
+  cardCount?: number;
+  redirectTo?: string;
 }) {
+  const router = useRouter();
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [isDeleting, startDeleteTransition] = useTransition();
@@ -48,12 +59,25 @@ export function DeckCardMenu({
       const result = await deleteDeck({ id: deck.id });
       if (result.success) {
         toast.success("Deck deleted");
-        setDeleteOpen(false);
+        if (redirectTo) {
+          router.push(redirectTo);
+        } else {
+          setDeleteOpen(false);
+        }
       } else {
         toast.error(result.error);
       }
     });
   };
+
+  // "This permanently deletes the deck and all N of its cards." when the count
+  // is known; otherwise the generic phrasing.
+  const deleteDescription =
+    cardCount && cardCount > 0
+      ? `This permanently deletes the deck and all ${cardCount} of its ${
+          cardCount === 1 ? "card" : "cards"
+        }. This can’t be undone.`
+      : "This permanently deletes the deck and all of its cards. This can’t be undone.";
 
   return (
     <>
@@ -95,10 +119,7 @@ export function DeckCardMenu({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete “{deck.name}”?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This permanently deletes the deck and all of its cards. This can’t
-              be undone.
-            </AlertDialogDescription>
+            <AlertDialogDescription>{deleteDescription}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>

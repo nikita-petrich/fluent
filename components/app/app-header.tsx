@@ -1,9 +1,10 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { useBreadcrumbLabels } from "@/components/app/breadcrumb-context";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -24,17 +25,12 @@ const SEGMENT_LABELS: Record<string, string> = {
   profile: "Profile",
 };
 
-function toLabel(segment: string) {
-  return (
-    SEGMENT_LABELS[segment] ??
-    segment.charAt(0).toUpperCase() + segment.slice(1)
-  );
-}
+// Structural path segments that have no page of their own (e.g. `/vocabulary/
+// decks/[id]` has no `/vocabulary/decks` index). They render as plain text so
+// the crumb isn't a link to a 404.
+const NON_LINK_SEGMENTS = new Set(["decks"]);
 
 export function AppHeader() {
-  const pathname = usePathname();
-  const segments = pathname.split("/").filter(Boolean);
-
   return (
     <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4">
       <SidebarTrigger className="-ml-1" />
@@ -42,31 +38,57 @@ export function AppHeader() {
         orientation="vertical"
         className="mr-2 data-[orientation=vertical]:h-4"
       />
-      <Breadcrumb>
-        <BreadcrumbList>
-          {segments.map((segment, index) => {
-            const href = `/${segments.slice(0, index + 1).join("/")}`;
-            const isLast = index === segments.length - 1;
-            return (
-              <Fragment key={href}>
-                <BreadcrumbItem>
-                  {isLast ? (
-                    <BreadcrumbPage>{toLabel(segment)}</BreadcrumbPage>
-                  ) : (
-                    <BreadcrumbLink asChild>
-                      <Link href={href}>{toLabel(segment)}</Link>
-                    </BreadcrumbLink>
-                  )}
-                </BreadcrumbItem>
-                {!isLast && <BreadcrumbSeparator />}
-              </Fragment>
-            );
-          })}
-        </BreadcrumbList>
-      </Breadcrumb>
+      {/* The breadcrumb reads the pathname, which is dynamic on param routes
+          (e.g. the deck detail page) — keep it behind Suspense so the rest of
+          the header shell can still prerender under Cache Components. */}
+      <Suspense fallback={null}>
+        <HeaderBreadcrumb />
+      </Suspense>
       <div className="ml-auto">
         <ThemeSwitcher />
       </div>
     </header>
+  );
+}
+
+function HeaderBreadcrumb() {
+  const pathname = usePathname();
+  const segments = pathname.split("/").filter(Boolean);
+  // Per-request overrides let a page name a dynamic segment (e.g. a deck's UUID
+  // resolves to its name). Falls back to static labels, then a capitalization.
+  const overrides = useBreadcrumbLabels()?.labels ?? {};
+
+  const toLabel = (segment: string) =>
+    overrides[segment] ??
+    SEGMENT_LABELS[segment] ??
+    segment.charAt(0).toUpperCase() + segment.slice(1);
+
+  return (
+    <Breadcrumb>
+      <BreadcrumbList>
+        {segments.map((segment, index) => {
+          const href = `/${segments.slice(0, index + 1).join("/")}`;
+          const isLast = index === segments.length - 1;
+          return (
+            <Fragment key={href}>
+              <BreadcrumbItem>
+                {isLast ? (
+                  <BreadcrumbPage>{toLabel(segment)}</BreadcrumbPage>
+                ) : NON_LINK_SEGMENTS.has(segment) ? (
+                  <span className="text-muted-foreground">
+                    {toLabel(segment)}
+                  </span>
+                ) : (
+                  <BreadcrumbLink asChild>
+                    <Link href={href}>{toLabel(segment)}</Link>
+                  </BreadcrumbLink>
+                )}
+              </BreadcrumbItem>
+              {!isLast && <BreadcrumbSeparator />}
+            </Fragment>
+          );
+        })}
+      </BreadcrumbList>
+    </Breadcrumb>
   );
 }
