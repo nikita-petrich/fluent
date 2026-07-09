@@ -1,4 +1,4 @@
-import { Layers, SearchX, Upload } from "lucide-react";
+import { GraduationCap, Layers, SearchX, Upload } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -114,8 +114,9 @@ export default async function DeckDetailPage({
   const basePath = `/vocabulary/decks/${deck.id}`;
 
   // Deck-wide reads (independent of the active filters): language names, the
-  // status breakdown shown as badges, and the tag facets for the filter popover.
-  const [languagesResult, statusRowsResult, facetLinksResult] =
+  // status breakdown shown as badges, the tag facets for the filter popover, and
+  // the count of cards due now (for the Study button).
+  const [languagesResult, statusRowsResult, facetLinksResult, dueResult] =
     await Promise.all([
       supabase.from("language").select("code, name").order("name"),
       supabase.from("card").select("status").eq("deck_id", deckId),
@@ -123,7 +124,14 @@ export default async function DeckDetailPage({
         .from("card_tag")
         .select("tag(id, name), card!inner(deck_id)")
         .eq("card.deck_id", deckId),
+      supabase
+        .from("card")
+        .select("id", { count: "exact", head: true })
+        .eq("deck_id", deckId)
+        .lte("due_date", new Date().toISOString()),
     ]);
+
+  const dueCount = dueResult.count ?? 0;
 
   const languages = (languagesResult.data ?? []) as Language[];
   const languageName = new Map(languages.map((l) => [l.code, l.name]));
@@ -221,6 +229,11 @@ export default async function DeckDetailPage({
             ) : null}
           </div>
           <div className="flex items-center gap-2">
+            <StudyButton
+              deckId={deck.id}
+              cardCount={deckCounts.total}
+              dueCount={dueCount}
+            />
             <Button variant="outline" asChild>
               <Link href={`${basePath}/import`}>
                 <Upload className="h-4 w-4" />
@@ -379,4 +392,42 @@ const STATUS_LABEL: Record<CardStatus, string> = {
 
 function StatusBadge({ status }: { status: CardStatus }) {
   return <Badge variant={STATUS_VARIANT[status]}>{STATUS_LABEL[status]}</Badge>;
+}
+
+// Primary Study action for the deck header. Disabled (with a hint) when the deck
+// has no cards; otherwise links to the study session and shows the due count.
+function StudyButton({
+  deckId,
+  cardCount,
+  dueCount,
+}: {
+  deckId: string;
+  cardCount: number;
+  dueCount: number;
+}) {
+  if (cardCount === 0) {
+    return (
+      <Button disabled title="Add cards to this deck before studying.">
+        <GraduationCap className="h-4 w-4" />
+        Study
+      </Button>
+    );
+  }
+
+  return (
+    <Button asChild>
+      <Link href={`/vocabulary/decks/${deckId}/study`}>
+        <GraduationCap className="h-4 w-4" />
+        Study
+        {dueCount > 0 ? (
+          <Badge
+            variant="secondary"
+            className="ml-1 px-1.5 text-xs tabular-nums"
+          >
+            {dueCount}
+          </Badge>
+        ) : null}
+      </Link>
+    </Button>
+  );
 }
