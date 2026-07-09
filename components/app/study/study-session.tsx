@@ -11,61 +11,46 @@ import {
   reviewCard,
   startStudySession,
 } from "@/actions/study";
+import { FlashcardView } from "@/components/app/study/flashcard-view";
+import { MultipleChoiceView } from "@/components/app/study/multiple-choice-view";
+import { TypeView } from "@/components/app/study/type-view";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
-import type { QueueCard, Rating } from "@/types/study";
-
-// The four self-rating buttons, in escalating order. Variants keep "again"
-// (a lapse) visually distinct from the passing ratings.
-const RATING_BUTTONS: {
-  rating: Rating;
-  label: string;
-  variant: "destructive" | "outline" | "secondary" | "default";
-}[] = [
-  { rating: "again", label: "Again", variant: "destructive" },
-  { rating: "hard", label: "Hard", variant: "outline" },
-  { rating: "good", label: "Good", variant: "secondary" },
-  { rating: "easy", label: "Easy", variant: "default" },
-];
+import type { QueueCard, Rating, StudyMode } from "@/types/study";
 
 interface StudySessionProps {
   deckId: string;
   deckName: string;
+  mode: StudyMode;
   cards: QueueCard[];
+  // The deck's translation pool, used to build MC distractors. Empty for the
+  // non-MC modes (the page only fetches it when needed).
+  deckTranslations: string[];
   backHref: string;
+  // A one-off notice to surface on mount (e.g. "MC unavailable — using
+  // flashcard" after the small-deck redirect).
+  notice?: "mc-unavailable";
 }
 
-// One example sentence + its translation, shown on the card back. Renders
-// nothing if the sentence is absent.
-function ExampleRow({
-  sentence,
-  translation,
-}: {
-  sentence: string | null;
-  translation: string | null;
-}) {
-  if (!sentence) return null;
-  return (
-    <li className="space-y-0.5">
-      <p className="text-sm">{sentence}</p>
-      {translation ? (
-        <p className="text-sm text-muted-foreground">{translation}</p>
-      ) : null}
-    </li>
-  );
-}
-
+/**
+ * The study session shell: owns the session lifecycle (start/review/end),
+ * progress, exit, and summary, and renders the active mode's view. Each view
+ * calls `handleGrade(rating)` — the flashcard view passes a self-rating, the
+ * auto-graded views pass a derived one (correct → good, incorrect → again). All
+ * three share the same `reviewCard` scheduling path.
+ */
 export function StudySession({
   deckId,
   deckName,
+  mode,
   cards,
+  deckTranslations,
   backHref,
+  notice,
 }: StudySessionProps) {
   const router = useRouter();
 
   const [index, setIndex] = useState(0);
-  const [flipped, setFlipped] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [reviewed, setReviewed] = useState(0);
   const [correct, setCorrect] = useState(0);
@@ -80,10 +65,10 @@ export function StudySession({
   const card = cards[index];
   const done = finished || index >= total;
 
-  // Open a study session on mount (flashcard mode). Runs once.
+  // Open a study session on mount, tagged with the chosen mode. Runs once.
   useEffect(() => {
     let active = true;
-    startStudySession({ deckId, mode: "flashcard" }).then((result) => {
+    startStudySession({ deckId, mode }).then((result) => {
       if (active && result.success) {
         sessionIdRef.current = result.data.sessionId;
       } else if (active && !result.success) {
@@ -93,9 +78,16 @@ export function StudySession({
     return () => {
       active = false;
     };
-  }, [deckId]);
+  }, [deckId, mode]);
 
-  async function handleRate(rating: Rating) {
+  // Show the fell-back-to-flashcard notice once on mount.
+  useEffect(() => {
+    if (notice === "mc-unavailable") {
+      toast.info("Multiple choice needs at least 4 cards — using flashcard.");
+    }
+  }, [notice]);
+
+  async function handleGrade(rating: Rating) {
     if (submitting || !card) return;
     setSubmitting(true);
 
@@ -110,6 +102,7 @@ export function StudySession({
     }
 
     // Tally locally for the summary (the server tracks the authoritative count).
+    // A pass is anything but "again" — matching reviewCard's q >= 3 rule.
     setReviewed((n) => n + 1);
     if (rating === "again") setAgain((n) => n + 1);
     else setCorrect((n) => n + 1);
@@ -119,7 +112,6 @@ export function StudySession({
       await finish();
     } else {
       setIndex(nextIndex);
-      setFlipped(false);
     }
     setSubmitting(false);
   }
@@ -140,12 +132,14 @@ export function StudySession({
   }
 
   function handleStudyAgain() {
-    // Re-pull the queue: the server component re-fetches due cards.
+    // Re-pull the queue in the same mode: the server component re-fetches due
+    // cards.
     router.refresh();
-    router.push(`/vocabulary/decks/${deckId}/study`);
+    router.push(`/vocabulary/decks/${deckId}/study?mode=${mode}`);
   }
 
   if (done) {
+    const accuracy = reviewed > 0 ? Math.round((correct / reviewed) * 100) : 0;
     return (
       <div className="mx-auto flex w-full max-w-md flex-col gap-6">
         <Card className="flex flex-col items-center gap-4 p-10 text-center">
@@ -167,6 +161,10 @@ export function StudySession({
             <div className="text-center">
               <p className="text-2xl font-semibold">{again}</p>
               <p className="text-muted-foreground">Again</p>
+            </div>
+            <div className="text-center">
+              <p className="text-2xl font-semibold tabular-nums">{accuracy}%</p>
+              <p className="text-muted-foreground">Accuracy</p>
             </div>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">
@@ -214,90 +212,30 @@ export function StudySession({
         </Button>
       </div>
 
-      {/* Flip card */}
-      <div className="perspective-1000">
-        <button
-          type="button"
-          onClick={() => setFlipped((f) => !f)}
-          className={cn(
-            "relative w-full min-h-[20rem] cursor-pointer text-left transition-transform duration-500 transform-3d",
-            flipped && "rotate-y-180",
-          )}
-          aria-label={flipped ? "Show word" : "Reveal answer"}
-        >
-          {/* Front: the word */}
-          <Card className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-8 backface-hidden">
-            <p className="text-3xl font-semibold">{card.word}</p>
-            <p className="text-sm text-muted-foreground">Tap to reveal</p>
-          </Card>
-
-          {/* Back: translation, synonyms, examples */}
-          <Card className="absolute inset-0 flex flex-col gap-4 overflow-y-auto p-8 backface-hidden rotate-y-180">
-            <div>
-              <p className="text-2xl font-semibold">{card.translation}</p>
-              <p className="text-sm text-muted-foreground">{card.word}</p>
-            </div>
-
-            {(card.synonym_1 || card.synonym_2) && (
-              <div>
-                <p className="text-xs font-medium uppercase text-muted-foreground">
-                  Synonyms
-                </p>
-                <p className="text-sm">
-                  {[card.synonym_1, card.synonym_2].filter(Boolean).join(", ")}
-                </p>
-              </div>
-            )}
-
-            {(card.example_1 || card.example_2 || card.example_3) && (
-              <div>
-                <p className="text-xs font-medium uppercase text-muted-foreground">
-                  Examples
-                </p>
-                <ul className="mt-1 space-y-2">
-                  <ExampleRow
-                    sentence={card.example_1}
-                    translation={card.example_1_translation}
-                  />
-                  <ExampleRow
-                    sentence={card.example_2}
-                    translation={card.example_2_translation}
-                  />
-                  <ExampleRow
-                    sentence={card.example_3}
-                    translation={card.example_3_translation}
-                  />
-                </ul>
-              </div>
-            )}
-          </Card>
-        </button>
-      </div>
-
-      {/* Rating buttons — only once flipped */}
-      {flipped ? (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {RATING_BUTTONS.map(({ rating, label, variant }) => (
-            <Button
-              key={rating}
-              variant={variant}
-              size="lg"
-              className="h-14 text-base"
-              disabled={submitting}
-              onClick={() => handleRate(rating)}
-            >
-              {label}
-            </Button>
-          ))}
-        </div>
+      {/* Active mode view. Keyed by card id so each view resets its local state
+          (flip / typed answer / picked option) on advance. */}
+      {mode === "type" ? (
+        <TypeView
+          key={card.id}
+          card={card}
+          submitting={submitting}
+          onGrade={handleGrade}
+        />
+      ) : mode === "multiple_choice" ? (
+        <MultipleChoiceView
+          key={card.id}
+          card={card}
+          deckTranslations={deckTranslations}
+          submitting={submitting}
+          onGrade={handleGrade}
+        />
       ) : (
-        <Button
-          size="lg"
-          className="h-14 text-base"
-          onClick={() => setFlipped(true)}
-        >
-          Reveal answer
-        </Button>
+        <FlashcardView
+          key={card.id}
+          card={card}
+          submitting={submitting}
+          onGrade={handleGrade}
+        />
       )}
     </div>
   );

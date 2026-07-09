@@ -1,11 +1,13 @@
 import { PartyPopper } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { StudySession } from "@/components/app/study/study-session";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
+import { canUseMultipleChoice } from "@/lib/study/choices";
+import { parseStudyMode } from "@/lib/study/mode";
 import { orderQueue } from "@/lib/study/queue";
 import { createClient } from "@/lib/supabase/server";
 import type { Deck } from "@/types/deck";
@@ -23,6 +25,7 @@ const QUEUE_COLUMNS =
 
 interface StudyPageProps {
   params: Promise<{ deckId: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }
 
 export async function generateMetadata({
@@ -43,11 +46,16 @@ export async function generateMetadata({
   return { title: deck ? `Study · ${deck.name}` : "Study" };
 }
 
-export default async function StudyPage({ params }: StudyPageProps) {
+export default async function StudyPage({
+  params,
+  searchParams,
+}: StudyPageProps) {
   const { deckId } = await params;
   if (!UUID_RE.test(deckId)) {
     notFound();
   }
+
+  const mode = parseStudyMode((await searchParams).mode);
 
   const supabase = await createClient();
 
@@ -65,6 +73,25 @@ export default async function StudyPage({ params }: StudyPageProps) {
 
   const backHref = `/vocabulary/decks/${deck.id}`;
   const nowIso = new Date().toISOString();
+
+  // Multiple choice needs a translation pool for distractors and at least 4
+  // cards in the deck. Fetch the deck's translations only for that mode; if the
+  // deck is too small, fall back to flashcard rather than render a broken quiz.
+  let deckTranslations: string[] = [];
+  if (mode === "multiple_choice") {
+    const { data: translationRows } = await supabase
+      .from("card")
+      .select("translation")
+      .eq("deck_id", deck.id);
+
+    deckTranslations = ((translationRows ?? []) as { translation: string }[]).map(
+      (row) => row.translation,
+    );
+
+    if (!canUseMultipleChoice(deckTranslations.length)) {
+      redirect(`${backHref}/study?mode=flashcard&notice=mc-unavailable`);
+    }
+  }
 
   // The due queue: cards whose due_date has passed. RLS keeps this to the
   // caller's own cards. Over-fetch a little past the session cap so orderQueue
@@ -114,8 +141,23 @@ export default async function StudyPage({ params }: StudyPageProps) {
     );
   }
 
+  // Surface the "MC unavailable, fell back to flashcard" toast once, when the
+  // small-deck redirect above landed us here.
+  const notice =
+    (await searchParams).notice === "mc-unavailable"
+      ? "mc-unavailable"
+      : undefined;
+
   return (
-    <StudySession deckId={deck.id} deckName={deck.name} cards={queue} backHref={backHref} />
+    <StudySession
+      deckId={deck.id}
+      deckName={deck.name}
+      mode={mode}
+      cards={queue}
+      deckTranslations={deckTranslations}
+      backHref={backHref}
+      notice={notice}
+    />
   );
 }
 
