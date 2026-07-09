@@ -6,7 +6,8 @@
     "start": "next start",
     "lint": "eslint .",
     "db:migrate": "supabase db push",
-    "db:migrate:new": "supabase migration new"
+    "db:migrate:new": "supabase migration new",
+    "db:seed": "bash scripts/db-seed.sh"
   },
   "dependencies": {
     "@radix-ui/react-checkbox": "^1.3.1",
@@ -17,6 +18,7 @@
     "@supabase/supabase-js": "^2.108.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "cmdk": "^1.1.1",
     "geist": "^1.7.2",
     "lucide-react": "^0.511.0",
     "next": "^16.2.9",
