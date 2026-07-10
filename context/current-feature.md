@@ -1,18 +1,30 @@
-# Current Feature
-
-<!--- Feature name goes in the H1 above when active. --->
+# Real Dashboard — Streak, Due Today, Progress & Activity
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!--- Bullet points of what success looks like. --->
+- Replace the mock-data dashboard (`lib/mock-data.ts`) with real per-user queries; wire all four dashboard elements to live data.
+- **Daily streak** — consecutive days with ≥1 study session, via a pure, unit-tested `computeStreak(days, today)` in `lib/study/streak.ts`, using the step-1 app-tz helper (`lib/study/time.ts`).
+- **Due today** — single aggregated count of cards with `due_date <= end-of-today` across all owned decks (RLS-scoped `card → deck` join).
+- **Per-deck progress** — reuse the step-2 aggregated new/learning/mastered query so `/vocabulary` and `/dashboard` share it (no N+1).
+- **Recent activity** — most recent ~10 `study_session` rows: deck name, mode, cards reviewed, accuracy, relative time.
+- Dashboard page: 4 real stat cards, the existing area chart fed real per-day review counts (last 14 days), and the real recent-activity table — **data swap, not a redesign**.
+- Empty states for a brand-new user (streak 0, "No cards due", "No activity yet") with a CTA to Vocabulary.
+- Wrap dynamic reads in `<Suspense>` with the existing skeleton style (per `cacheComponents`).
+- Remove `lib/mock-data.ts` and its types after grep confirms zero remaining imports.
 
 ## Notes
 
-<!--- Additional context, constraints, or details from the spec. --->
+- Server helpers live in `lib/dashboard.ts`, each RLS-scoped, keeping query-count low (no per-deck loops): `getStreak`, `getDueTodayCount`, `getDeckProgress`, `getRecentActivity(userId, limit=10)`.
+- Streak decision: today counts if there's a session today; unbroken as long as each prior day back also had a session. Per-user tz remains a documented future refinement.
+- All dashboard stats are per-request / dynamic — fetch inside page/`<Suspense>` boundaries, opt out of static caching, mirroring the profile fetch in the `(app)` layout.
+- Keep `components/app/activity-chart.tsx` (the `"use client"` chart) — pass it real data.
+- **Unit tests:** `computeStreak` and any daily-count bucketing helper are unit-tested (today-only=1, gap breaks it, yesterday-but-not-today, multiple sessions same day=1). Data-fetch helpers follow the repo PostgREST-chain norm. `npm test` green, `npm run build` passes, lint clean, `lib/mock-data.ts` deleted with zero dangling imports.
+- **Out of scope:** per-user timezone, new charts/analytics beyond the existing area chart + activity table, auth-hardening, cross-deck "study all due" session.
+- Spec: `context/features/10-real-dashboard.md` (Phase 5, study build step 3 of 3). Depends on `08-study-engine-sm2-flashcard` and `04`/`05`.
 
 ## History
 

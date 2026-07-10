@@ -15,7 +15,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
-import { mockDailyReviews } from "@/lib/mock-data";
+import type { DailyReview } from "@/lib/dashboard";
 
 const chartConfig = {
   reviews: {
@@ -25,16 +25,19 @@ const chartConfig = {
   },
 } satisfies ChartConfig;
 
-// Pre-format the x-axis label (e.g. "Jun 15") once from the mock series.
-const chartData = mockDailyReviews.map((day) => ({
-  reviews: day.reviews,
-  label: new Date(day.date).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-  }),
-}));
+export function ActivityChart({ data }: { data: DailyReview[] }) {
+  // Pre-format the x-axis label (e.g. "Jun 15") from the per-day series. The
+  // date key is a plain yyyy-mm-dd in the app timezone; parse it as UTC so the
+  // label lands on the same calendar day the bucket represents.
+  const chartData = data.map((day) => ({
+    reviews: day.reviews,
+    label: new Date(`${day.date}T00:00:00Z`).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      timeZone: "UTC",
+    }),
+  }));
 
-export function ActivityChart() {
   return (
     <Card>
       <CardHeader>
