@@ -1,18 +1,32 @@
-# Current Feature
-
-<!--- Feature name goes in the H1 above when active. --->
+# Flashcard Study Card Redesign
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!--- Bullet points of what success looks like. --->
+- Restyle the flashcard study card (front + back) to match the provided design mockup, with all text in **English**.
+- Front: target-language label (e.g. "ENGLISH") above the word, the word, a "Tap to flip" affordance + flip icon.
+- Back: source-language label (e.g. "GERMAN") above the translation, synonyms as **chips/badges**, and example sentence + translation pairs under an "Examples" label.
+- Header: show the deck name + "Card N / M" progress and a "Space to flip" hint.
+- Implement **Space-to-flip** (keyboard) in flashcard mode, matching the hint.
+- Remove the inner scrollbar inside the flashcard back (`overflow-y-auto`).
 
 ## Notes
 
-<!--- Additional context, constraints, or details from the spec. --->
+**Decisions (locked 2026-07-10):**
+
+- **Language labels = English language names**, resolved from the `language` table (`code → name`, names are already English e.g. `de → German`). "Translate the German to English" is satisfied this way — the mockup's "DEUTSCH" was the *data* (source language name for an English→German deck), so it becomes "German". Front label = deck `target_language` name (the word's language); back label = `source_language` name (the translation's language).
+- **Synonyms as chips** — shadcn `Badge` (secondary), like the mockup's "consider" / "regard" pills (currently plain comma-joined text in `card-back.tsx`).
+- **Space-to-flip + hint** — add a Space keydown handler that flips, and show "Space to flip" in the header.
+
+**Implementation:**
+
+- Data: the study page (`app/(app)/vocabulary/decks/[deckId]/study/page.tsx`) currently fetches only `deck.name`. Add `source_language, target_language` to the deck select + a `language` table read (`code, name`), resolve both names, and pass `sourceLanguageName` / `targetLanguageName` down through `StudySession` → `FlashcardView` / `CardBack`. `QueueCard` has no language info, so this is deck-level, passed as props.
+- Files: `components/app/study/flashcard-view.tsx` (front/back layout, language labels, Space handler, remove `overflow-y-auto`), `components/app/study/card-back.tsx` (synonym chips, optional language label), `components/app/study/study-session.tsx` (header hint + thread language props), the study page (data), and possibly `types/study.ts` if a shared prop type helps.
+- Space-to-flip must not hijack when a rating button is focused / in the auto-graded modes — scope the handler to flashcard mode only, and guard against typing contexts.
+- Keep scope to the **flashcard** view's visual redesign; type/MC reveal share `CardBack`, so the synonym-chip change also improves them (acceptable, consistent).
 
 ## History
 

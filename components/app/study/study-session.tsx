@@ -21,6 +21,10 @@ import type { QueueCard, Rating, StudyMode } from "@/types/study";
 interface StudySessionProps {
   deckId: string;
   deckName: string;
+  // English display names of the deck's languages, shown as flashcard labels.
+  // `target` is the word's language (front), `source` the translation's (back).
+  sourceLanguageName: string;
+  targetLanguageName: string;
   mode: StudyMode;
   cards: QueueCard[];
   // The deck's translation pool, used to build MC distractors. Empty for the
@@ -42,6 +46,8 @@ interface StudySessionProps {
 export function StudySession({
   deckId,
   deckName,
+  sourceLanguageName,
+  targetLanguageName,
   mode,
   cards,
   deckTranslations,
@@ -184,10 +190,10 @@ export function StudySession({
       <div className="flex items-center justify-between gap-4">
         <div className="flex-1">
           <div className="mb-1 flex items-center justify-between text-sm text-muted-foreground">
-            <span>{deckName}</span>
             <span>
-              {index + 1} / {total}
+              {deckName} · Card {index + 1} / {total}
             </span>
+            {mode === "flashcard" ? <span>Space to flip</span> : null}
           </div>
           <div
             className="h-2 w-full overflow-hidden rounded-full bg-muted"
@@ -233,6 +239,8 @@ export function StudySession({
         <FlashcardView
           key={card.id}
           card={card}
+          sourceLanguageName={sourceLanguageName}
+          targetLanguageName={targetLanguageName}
           submitting={submitting}
           onGrade={handleGrade}
         />
