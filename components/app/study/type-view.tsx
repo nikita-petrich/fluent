@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { isCorrect } from "@/lib/study/answer-match";
+import { TEXT_MAX } from "@/lib/schemas/card";
 import { cn } from "@/lib/utils";
 import type { QueueCard, Rating } from "@/types/study";
 
@@ -88,6 +89,7 @@ export function TypeView({
               onChange={(e) => setValue(e.target.value)}
               placeholder="Type the translation"
               aria-label="Your answer"
+              maxLength={TEXT_MAX}
               className="h-12 text-base"
             />
           </form>

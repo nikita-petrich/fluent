@@ -229,6 +229,34 @@ describe("importCards", () => {
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
+  it("errors when a cell exceeds its column character limit", async () => {
+    useSupabase({
+      tables: {
+        deck: [{ data: { id: DECK_ID }, error: null }],
+        card: [{ data: [], error: null }],
+      },
+    });
+    // word capped at 200, example_1 (+ its translation) at 500.
+    const longWord = "a".repeat(201);
+    const longExample = "b".repeat(501);
+    const rowLongWord = `${longWord},dog,,,,,,,,,`;
+    const rowLongExample = `gato,cat,,,${longExample},trans,,,,,`;
+
+    const result = await importCards(
+      formDataFor(csv(rowLongWord, rowLongExample)),
+    );
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.added).toBe(0);
+      expect(result.data.errors).toEqual([
+        { row: 2, message: 'Column "word" exceeds 200 characters.' },
+        { row: 3, message: 'Column "example 1" exceeds 500 characters.' },
+      ]);
+    }
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
   it("skips a duplicate word appearing earlier in the same file", async () => {
     useSupabase({
       tables: {

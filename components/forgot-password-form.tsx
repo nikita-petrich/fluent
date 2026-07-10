@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { EMAIL_MAX } from "@/lib/schemas/auth";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import {
@@ -78,6 +79,7 @@ export function ForgotPasswordForm({
                     type="email"
                     placeholder="m@example.com"
                     required
+                    maxLength={EMAIL_MAX}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                   />
