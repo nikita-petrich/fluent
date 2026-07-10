@@ -17,8 +17,6 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import type { Card } from "@/types/card";
 
-export type { CreateCardInput, UpdateCardInput };
-
 // `field` lets the caller surface a server-side error (e.g. a duplicate word)
 // inline on the offending field instead of only as a toast.
 export type CardResult =
