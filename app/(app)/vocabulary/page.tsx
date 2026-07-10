@@ -13,8 +13,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { getDeckProgress, type DeckProgress } from "@/lib/dashboard";
 import { createClient } from "@/lib/supabase/server";
-import type { CardStatus } from "@/types/card";
 import type { Deck } from "@/types/deck";
 import type { Language } from "@/types/language";
 
@@ -22,23 +22,16 @@ export const metadata: Metadata = {
   title: "Vocabulary",
 };
 
-interface DeckProgress {
-  new: number;
-  learning: number;
-  mastered: number;
-  total: number;
-}
-
 const EMPTY_PROGRESS: DeckProgress = { new: 0, learning: 0, mastered: 0, total: 0 };
 
 export default async function VocabularyPage() {
   const supabase = await createClient();
-  const [decksResult, languagesResult, cardsResult] = await Promise.all([
+  // Deck progress reuses the shared aggregated status-count query
+  // (lib/dashboard.ts), so this grid and the dashboard read cards the same way.
+  const [decksResult, languagesResult, progressByDeck] = await Promise.all([
     supabase.from("deck").select("*").order("created_at", { ascending: false }),
     supabase.from("language").select("code, name").order("name"),
-    // One aggregated read of every card the user owns (RLS scopes it to their
-    // decks) — grouped in memory below, so deck progress needs no per-deck query.
-    supabase.from("card").select("deck_id, status"),
+    getDeckProgress(),
   ]);
 
   const decks = (decksResult.data ?? []) as Deck[];
@@ -47,18 +40,6 @@ export default async function VocabularyPage() {
   // code if a language ever went missing from the reference table).
   const languageName = new Map(languages.map((l) => [l.code, l.name]));
   const displayLanguage = (code: string) => languageName.get(code) ?? code;
-
-  const cardRows = (cardsResult.data ?? []) as {
-    deck_id: string;
-    status: CardStatus;
-  }[];
-  const progressByDeck = new Map<string, DeckProgress>();
-  for (const { deck_id, status } of cardRows) {
-    const progress = progressByDeck.get(deck_id) ?? { ...EMPTY_PROGRESS };
-    progress[status] += 1;
-    progress.total += 1;
-    progressByDeck.set(deck_id, progress);
-  }
 
   return (
     <div className="flex flex-col gap-4 md:gap-6">

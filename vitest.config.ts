@@ -20,7 +20,7 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["actions/**", "lib/**"],
-      exclude: ["lib/supabase/**", "lib/mock-data.ts"],
+      exclude: ["lib/supabase/**"],
     },
   },
 });
