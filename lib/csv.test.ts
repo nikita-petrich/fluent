@@ -64,8 +64,7 @@ describe("column contract", () => {
     expect(CSV_COLUMNS[TAGS_INDEX]).toBe("tags");
   });
 
-  it("requires every column except tags", () => {
-    expect(REQUIRED_COLUMNS).toHaveLength(10);
-    expect(REQUIRED_COLUMNS).not.toContain("tags");
+  it("requires only word and translation", () => {
+    expect(REQUIRED_COLUMNS).toEqual(["word", "translation"]);
   });
 });

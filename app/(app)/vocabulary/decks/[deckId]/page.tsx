@@ -1,4 +1,4 @@
-import { Layers, SearchX, Upload } from "lucide-react";
+import { Layers, SearchX } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -8,6 +8,7 @@ import { CardFilters } from "@/components/app/card-filters";
 import { CardPagination } from "@/components/app/card-pagination";
 import { CardRowMenu } from "@/components/app/card-row-menu";
 import { DeckCardMenu } from "@/components/app/deck-card-menu";
+import { ImportCsvButton } from "@/components/app/import-csv-button";
 import { SetBreadcrumbLabel } from "@/components/app/set-breadcrumb-label";
 import { StudyModePicker } from "@/components/app/study/study-mode-picker";
 import { Badge } from "@/components/ui/badge";
@@ -235,12 +236,7 @@ export default async function DeckDetailPage({
               cardCount={deckCounts.total}
               dueCount={dueCount}
             />
-            <Button variant="outline" asChild>
-              <Link href={`${basePath}/import`}>
-                <Upload className="h-4 w-4" />
-                Import CSV
-              </Link>
-            </Button>
+            <ImportCsvButton deckId={deck.id} />
             <AddCardButton deckId={deck.id} />
             <DeckCardMenu
               deck={deck}
@@ -269,17 +265,14 @@ export default async function DeckDetailPage({
           <div className="grid gap-1">
             <CardTitle>No cards yet</CardTitle>
             <CardDescription className="max-w-sm">
-              Add your first card to start building this deck, or{" "}
-              <Link
-                href={`${basePath}/import`}
-                className="font-medium text-foreground underline underline-offset-4"
-              >
-                import from a CSV
-              </Link>
-              .
+              Add your first card to start building this deck, or import a batch
+              from a CSV file.
             </CardDescription>
           </div>
-          <AddCardButton deckId={deck.id} label="Add your first card" />
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <AddCardButton deckId={deck.id} label="Add your first card" />
+            <ImportCsvButton deckId={deck.id} />
+          </div>
         </Card>
       ) : (
         <div className="flex flex-col gap-4">

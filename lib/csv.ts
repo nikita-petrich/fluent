@@ -2,18 +2,20 @@
 // they can be unit-tested directly. A `"use server"` file may only export async
 // functions, so this logic lives here (no directive) and the action imports it.
 
-// Guardrails. The 1 MB cap mirrors the default Server Action body limit; the
-// 500-row cap keeps a single synchronous action sufficient (no queue needed).
-export const MAX_FILE_BYTES = 1024 * 1024;
-export const MAX_DATA_ROWS = 500;
+// Guardrails. The 8 MB cap must stay in sync with `serverActions.bodySizeLimit`
+// in next.config.ts (the framework rejects a larger body before this action
+// runs); the 5,000-row cap keeps a single synchronous action sufficient — rows
+// are inserted in INSERT_CHUNK batches, so no queue is needed.
+export const MAX_FILE_BYTES = 8 * 1024 * 1024;
+export const MAX_DATA_ROWS = 5000;
 // Insert cards in chunks so one oversized statement never trips a limit.
 export const INSERT_CHUNK = 200;
 // Matches the DB `tag.name` length check; over-long tags are dropped defensively.
 export const TAG_NAME_MAX = 50;
 
 // The exact header contract (names AND order), snake_case — identical to the DB
-// column names, so the CSV maps 1:1. Every column except `tags` is required on
-// every row (a deliberately strict import; loosening is a future change).
+// column names, so the CSV maps 1:1. The header must always carry all columns;
+// which VALUES are required per row is a separate contract (below).
 export const CSV_COLUMNS = [
   "word",
   "translation",
@@ -28,7 +30,25 @@ export const CSV_COLUMNS = [
   "tags",
 ] as const;
 
-export const REQUIRED_COLUMNS = CSV_COLUMNS.filter((c) => c !== "tags");
+// Required per row — mirrors the manual card form / `createCardSchema`: only
+// `word` and `translation`. Synonyms, examples, and tags are optional and, when
+// blank, stored as NULL (see the import action) so they satisfy the DB
+// non-empty CHECK constraints, exactly like a manually-created card.
+export const REQUIRED_COLUMNS = ["word", "translation"] as const;
+
+// Content columns that map straight to a card column (everything but `tags`,
+// which is handled via the join table). Blank optional cells become NULL.
+export const CONTENT_COLUMNS = CSV_COLUMNS.filter((c) => c !== "tags");
+
+// Example sentence/translation pairs. When one half is filled, the other is
+// required — a lone sentence or lone translation is a row error. (Each half is
+// still individually optional; the pairing only binds them together.)
+export const EXAMPLE_PAIRS = [
+  ["example_1", "example_1_translation"],
+  ["example_2", "example_2_translation"],
+  ["example_3", "example_3_translation"],
+] as const;
+
 export const TAGS_INDEX = CSV_COLUMNS.indexOf("tags");
 
 // "example_1_translation" -> "example 1 translation" for friendly error copy.
