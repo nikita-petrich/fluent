@@ -6,7 +6,9 @@ import { z } from "zod";
 
 import {
   columnLabel,
+  CONTENT_COLUMNS,
   CSV_COLUMNS,
+  EXAMPLE_PAIRS,
   INSERT_CHUNK,
   isEmptyRow,
   MAX_DATA_ROWS,
@@ -26,10 +28,11 @@ export type ImportResult =
   | { success: false; error: string };
 
 // A valid, insert-ready row plus the metadata needed to link its tags afterward.
+// Optional columns left blank are `null` (matching a manually-created card).
 interface PreparedCard {
   word: string;
   tags: string[];
-  columns: Record<string, string>;
+  columns: Record<string, string | null>;
 }
 
 /**
@@ -51,7 +54,7 @@ export async function importCards(formData: FormData): Promise<ImportResult> {
     return { success: false, error: "Please choose a CSV file to import." };
   }
   if (file.size > MAX_FILE_BYTES) {
-    return { success: false, error: "That file is too large (max 1 MB)." };
+    return { success: false, error: "That file is too large (max 8 MB)." };
   }
   const isCsv =
     file.name.toLowerCase().endsWith(".csv") ||
@@ -134,12 +137,15 @@ export async function importCards(formData: FormData): Promise<ImportResult> {
     const skipped: ImportSkip[] = [];
     const prepared: PreparedCard[] = [];
 
+    // Trimmed value of a named column for this row.
+    const cellOf = (cols: string[], name: (typeof CSV_COLUMNS)[number]) =>
+      (cols[CSV_COLUMNS.indexOf(name)] ?? "").trim();
+
     for (const { cols, row } of dataRows) {
-      // First missing required field wins the row's error message.
-      const missing = REQUIRED_COLUMNS.find((name) => {
-        const idx = CSV_COLUMNS.indexOf(name);
-        return (cols[idx] ?? "").trim() === "";
-      });
+      // First missing required field (word, translation) wins the row's error.
+      const missing = REQUIRED_COLUMNS.find(
+        (name) => cellOf(cols, name) === "",
+      );
       if (missing) {
         errors.push({
           row,
@@ -148,7 +154,26 @@ export async function importCards(formData: FormData): Promise<ImportResult> {
         continue;
       }
 
-      const word = (cols[0] ?? "").trim();
+      // Example halves are paired: one filled without the other is an error.
+      const unpaired = EXAMPLE_PAIRS.find(([sentence, translation]) => {
+        const hasSentence = cellOf(cols, sentence) !== "";
+        const hasTranslation = cellOf(cols, translation) !== "";
+        return hasSentence !== hasTranslation;
+      });
+      if (unpaired) {
+        const [sentence, translation] = unpaired;
+        const [filled, empty] =
+          cellOf(cols, sentence) !== ""
+            ? [sentence, translation]
+            : [translation, sentence];
+        errors.push({
+          row,
+          message: `Column "${columnLabel(empty)}" is required when "${columnLabel(filled)}" is set.`,
+        });
+        continue;
+      }
+
+      const word = cellOf(cols, "word");
       const wordKey = key(word);
       if (seenWords.has(wordKey)) {
         skipped.push({ row, word });
@@ -156,9 +181,12 @@ export async function importCards(formData: FormData): Promise<ImportResult> {
       }
       seenWords.add(wordKey);
 
-      const columns: Record<string, string> = { deck_id: deckId };
-      for (const name of REQUIRED_COLUMNS) {
-        columns[name] = (cols[CSV_COLUMNS.indexOf(name)] ?? "").trim();
+      // Write every content column; required ones are non-empty, optional blanks
+      // collapse to NULL so they satisfy the DB non-empty CHECK constraints.
+      const columns: Record<string, string | null> = { deck_id: deckId };
+      for (const name of CONTENT_COLUMNS) {
+        const value = cellOf(cols, name);
+        columns[name] = value === "" ? null : value;
       }
 
       prepared.push({

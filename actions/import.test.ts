@@ -16,9 +16,15 @@ const DECK_ID = "11111111-1111-4111-8111-111111111111";
 const HEADER =
   "word,translation,synonym_1,synonym_2,example_1,example_1_translation,example_2,example_2_translation,example_3,example_3_translation,tags";
 
-// A fully-populated valid row (import requires every column except `tags`).
+// A fully-populated valid row. Only `word` and `translation` are required;
+// the rest are filled here so the row is unambiguously valid.
 function validRow(word: string, translation: string, tags = ""): string {
   return `${word},${translation},s1,s2,e1,e1t,e2,e2t,e3,e3t,${tags}`;
+}
+
+// A minimal valid row: only word + translation, every optional column blank.
+function minimalRow(word: string, translation: string): string {
+  return `${word},${translation},,,,,,,,,`;
 }
 
 function csv(...rows: string[]): string {
@@ -149,8 +155,8 @@ describe("importCards", () => {
         card: [{ data: [], error: null }],
       },
     });
-    // synonym_1 is blank -> row 2 error.
-    const row = "perro,dog,,s2,e1,e1t,e2,e2t,e3,e3t,";
+    // translation is blank -> row 2 error.
+    const row = "perro,,,,,,,,,,";
 
     const result = await importCards(formDataFor(csv(row)));
 
@@ -160,8 +166,65 @@ describe("importCards", () => {
       expect(result.data.errors).toHaveLength(1);
       expect(result.data.errors[0]).toEqual({
         row: 2,
-        message: 'Missing required column "synonym 1".',
+        message: 'Missing required column "translation".',
       });
+    }
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("adds a row with only word and translation (optional fields blank)", async () => {
+    useSupabase({
+      tables: {
+        deck: [{ data: { id: DECK_ID }, error: null }],
+        card: [
+          { data: [], error: null }, // existing words
+          { data: [{ id: "c1", word: "perro" }], error: null }, // inserted
+        ],
+      },
+    });
+
+    const result = await importCards(
+      formDataFor(csv(minimalRow("perro", "dog"))),
+    );
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.added).toBe(1);
+      expect(result.data.errors).toEqual([]);
+      expect(result.data.skipped).toEqual([]);
+    }
+  });
+
+  it("errors when an example sentence has no translation (and vice-versa)", async () => {
+    useSupabase({
+      tables: {
+        deck: [{ data: { id: DECK_ID }, error: null }],
+        card: [{ data: [], error: null }],
+      },
+    });
+    // Row 2: example_1 set, its translation blank. Row 3: the reverse.
+    const rowMissingTranslation = "perro,dog,,,Hola,,,,,,";
+    const rowMissingSentence = "gato,cat,,,,Hello,,,,,";
+
+    const result = await importCards(
+      formDataFor(csv(rowMissingTranslation, rowMissingSentence)),
+    );
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.added).toBe(0);
+      expect(result.data.errors).toEqual([
+        {
+          row: 2,
+          message:
+            'Column "example 1 translation" is required when "example 1" is set.',
+        },
+        {
+          row: 3,
+          message:
+            'Column "example 1" is required when "example 1 translation" is set.',
+        },
+      ]);
     }
     expect(revalidatePath).not.toHaveBeenCalled();
   });
