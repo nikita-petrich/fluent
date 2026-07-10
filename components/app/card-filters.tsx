@@ -194,6 +194,8 @@ function SearchInput({
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         placeholder="Search word or translation…"
+        // A word/translation is at most TEXT_MAX (200); 100 is ample for search.
+        maxLength={100}
         className="pl-8"
         aria-label="Search cards"
       />

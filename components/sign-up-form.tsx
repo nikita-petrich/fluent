@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { EMAIL_MAX, PASSWORD_MAX } from "@/lib/schemas/auth";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import {
@@ -73,6 +74,7 @@ export function SignUpForm({
                   type="email"
                   placeholder="m@example.com"
                   required
+                  maxLength={EMAIL_MAX}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />
@@ -86,6 +88,7 @@ export function SignUpForm({
                   type="password"
                   autoComplete="new-password"
                   required
+                  maxLength={PASSWORD_MAX}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />
@@ -99,6 +102,7 @@ export function SignUpForm({
                   type="password"
                   autoComplete="new-password"
                   required
+                  maxLength={PASSWORD_MAX}
                   value={repeatPassword}
                   onChange={(e) => setRepeatPassword(e.target.value)}
                 />

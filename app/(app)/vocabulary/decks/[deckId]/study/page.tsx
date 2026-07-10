@@ -11,6 +11,7 @@ import { parseStudyMode } from "@/lib/study/mode";
 import { orderQueue } from "@/lib/study/queue";
 import { createClient } from "@/lib/supabase/server";
 import type { Deck } from "@/types/deck";
+import type { Language } from "@/types/language";
 import type { QueueCard } from "@/types/study";
 
 // Guard the dynamic segment before it reaches the DB — a non-UUID would raise a
@@ -63,13 +64,27 @@ export default async function StudyPage({
   // row → 404.
   const { data: deck } = await supabase
     .from("deck")
-    .select("id, name")
+    .select("id, name, source_language, target_language")
     .eq("id", deckId)
-    .maybeSingle<Pick<Deck, "id" | "name">>();
+    .maybeSingle<
+      Pick<Deck, "id" | "name" | "source_language" | "target_language">
+    >();
 
   if (!deck) {
     notFound();
   }
+
+  // Resolve the deck's language codes to their English display names (e.g.
+  // "de" → "German") for the flashcard labels. Falls back to the raw code.
+  const { data: languageRows } = await supabase
+    .from("language")
+    .select("code, name");
+  const languageName = new Map(
+    ((languageRows ?? []) as Language[]).map((l) => [l.code, l.name]),
+  );
+  const displayLanguage = (code: string) => languageName.get(code) ?? code;
+  const sourceLanguageName = displayLanguage(deck.source_language);
+  const targetLanguageName = displayLanguage(deck.target_language);
 
   const backHref = `/vocabulary/decks/${deck.id}`;
   const nowIso = new Date().toISOString();
@@ -152,6 +167,8 @@ export default async function StudyPage({
     <StudySession
       deckId={deck.id}
       deckName={deck.name}
+      sourceLanguageName={sourceLanguageName}
+      targetLanguageName={targetLanguageName}
       mode={mode}
       cards={queue}
       deckTranslations={deckTranslations}

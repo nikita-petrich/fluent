@@ -5,6 +5,7 @@ import Papa from "papaparse";
 import { z } from "zod";
 
 import {
+  COLUMN_MAX_LENGTH,
   columnLabel,
   CONTENT_COLUMNS,
   CSV_COLUMNS,
@@ -169,6 +170,18 @@ export async function importCards(formData: FormData): Promise<ImportResult> {
         errors.push({
           row,
           message: `Column "${columnLabel(empty)}" is required when "${columnLabel(filled)}" is set.`,
+        });
+        continue;
+      }
+
+      // Enforce the same per-column character limits as the manual card form.
+      const tooLong = CONTENT_COLUMNS.find(
+        (name) => cellOf(cols, name).length > COLUMN_MAX_LENGTH[name],
+      );
+      if (tooLong) {
+        errors.push({
+          row,
+          message: `Column "${columnLabel(tooLong)}" exceeds ${COLUMN_MAX_LENGTH[tooLong]} characters.`,
         });
         continue;
       }

@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import type { QueueCard } from "@/types/study";
 
 // One example sentence + its translation. Renders nothing if the sentence is
@@ -47,9 +48,15 @@ export function CardBack({
           <p className="text-xs font-medium uppercase text-muted-foreground">
             Synonyms
           </p>
-          <p className="text-sm">
-            {[card.synonym_1, card.synonym_2].filter(Boolean).join(", ")}
-          </p>
+          <div className="mt-1 flex flex-wrap gap-2">
+            {[card.synonym_1, card.synonym_2]
+              .filter((s): s is string => Boolean(s))
+              .map((synonym) => (
+                <Badge key={synonym} variant="secondary">
+                  {synonym}
+                </Badge>
+              ))}
+          </div>
         </div>
       )}
 

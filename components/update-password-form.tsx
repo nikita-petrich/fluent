@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { PASSWORD_MAX } from "@/lib/schemas/auth";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import {
@@ -62,6 +63,7 @@ export function UpdatePasswordForm({
                   placeholder="New password"
                   autoComplete="new-password"
                   required
+                  maxLength={PASSWORD_MAX}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />

@@ -2,6 +2,8 @@
 // they can be unit-tested directly. A `"use server"` file may only export async
 // functions, so this logic lives here (no directive) and the action imports it.
 
+import { SENTENCE_MAX, TEXT_MAX } from "@/lib/schemas/card";
+
 // Guardrails. The 8 MB cap must stay in sync with `serverActions.bodySizeLimit`
 // in next.config.ts (the framework rejects a larger body before this action
 // runs); the 5,000-row cap keeps a single synchronous action sufficient — rows
@@ -39,6 +41,26 @@ export const REQUIRED_COLUMNS = ["word", "translation"] as const;
 // Content columns that map straight to a card column (everything but `tags`,
 // which is handled via the join table). Blank optional cells become NULL.
 export const CONTENT_COLUMNS = CSV_COLUMNS.filter((c) => c !== "tags");
+
+// Per-column character limit, mirroring the manual card form (`cardContentShape`
+// in lib/schemas/card.ts): word/translation/synonyms cap at TEXT_MAX, the six
+// example columns at SENTENCE_MAX. Import enforces these so a bulk-imported card
+// can never exceed what the form allows.
+export const COLUMN_MAX_LENGTH: Record<
+  (typeof CONTENT_COLUMNS)[number],
+  number
+> = {
+  word: TEXT_MAX,
+  translation: TEXT_MAX,
+  synonym_1: TEXT_MAX,
+  synonym_2: TEXT_MAX,
+  example_1: SENTENCE_MAX,
+  example_1_translation: SENTENCE_MAX,
+  example_2: SENTENCE_MAX,
+  example_2_translation: SENTENCE_MAX,
+  example_3: SENTENCE_MAX,
+  example_3_translation: SENTENCE_MAX,
+};
 
 // Example sentence/translation pairs. When one half is filled, the other is
 // required — a lone sentence or lone translation is a row error. (Each half is
